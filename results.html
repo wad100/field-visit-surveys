@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة ردود الاستبيانات | الجامعة الألمانية الدولية - عدن</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root { --primary: #1e293b; --maroon: #7f1d1d; --bg: #f1f5f9; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+    body { background: var(--bg); color: #0f172a; min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* شاشة القفل بالرمز السري */
+    .lock-screen {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.92);
+      display: flex; align-items: center; justify-content: center; z-index: 999; padding: 16px;
+    }
+    .lock-card {
+      background: #fff; border-top: 6px solid var(--maroon); border-radius: 16px;
+      padding: 32px 26px; max-width: 400px; width: 100%; text-align: center;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    }
+    .lock-card h2 { font-size: 20px; margin-bottom: 8px; color: var(--primary); }
+    .lock-card p { font-size: 13.5px; color: #64748b; margin-bottom: 20px; }
+    .lock-card input {
+      width: 100%; padding: 12px; border: 2px solid #cbd5e1; border-radius: 10px;
+      font-size: 16px; text-align: center; letter-spacing: 2px; margin-bottom: 14px;
+    }
+    .lock-card button {
+      width: 100%; padding: 12px; background: var(--maroon); color: #fff;
+      border: none; border-radius: 10px; font-weight: 800; font-size: 15px; cursor: pointer;
+    }
+
+    /* الترويسة */
+    .official-header { background: #fff; border-bottom: 3px solid var(--maroon); padding: 12px 24px; }
+    .header-inner { max-width: 1100px; margin: auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .header-title { font-size: 17px; font-weight: 800; color: var(--primary); }
+
+    main { max-width: 1050px; width: 100%; margin: 24px auto; padding: 0 16px; flex: 1; display: none; }
+
+    /* بطاقة التحكم العلوية بنمط Google Forms */
+    .gform-top-card { background: #fff; border-top: 8px solid var(--maroon); border-radius: 12px; padding: 20px 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 20px; }
+    .controls-row { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px; margin-bottom: 18px; }
+    .filter-group { display: flex; gap: 12px; flex-wrap: wrap; flex: 1; }
+    .filter-item label { display: block; font-size: 12px; color: #64748b; font-weight: 700; margin-bottom: 4px; }
+    select.form-selector { padding: 9px 12px; border-radius: 8px; border: 1.5px solid #cbd5e1; font-size: 14px; font-weight: 700; background: #f8fafc; min-width: 240px; }
+
+    .count-badge { font-size: 24px; font-weight: 800; color: var(--maroon); }
+    .action-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { padding: 9px 15px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .btn-ai { background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; }
+    .btn-excel { background: #15803d; color: #fff; }
+    .btn-refresh { background: #e2e8f0; color: #1e293b; }
+
+    /* تبويبات Google Forms الثلاثة */
+    .tabs { display: flex; border-bottom: 2px solid #e2e8f0; gap: 28px; }
+    .tab { padding: 10px 6px; font-weight: 800; font-size: 15px; cursor: pointer; color: #64748b; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+    .tab.active { color: var(--maroon); border-bottom-color: var(--maroon); }
+
+    /* صندوق ملخص الذكاء الاصطناعي */
+    .ai-box { display: none; background: linear-gradient(to left, #f5f3ff, #eef2ff); border: 1.5px solid #c4b5fd; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+    .ai-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .ai-header h3 { color: #4338ca; font-size: 17px; }
+    .ai-content { line-height: 1.85; font-size: 14.5px; color: #1e1b4b; white-space: pre-line; }
+
+    /* بطاقات التحليل */
+    .question-stat-card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 16px; border: 1px solid #e2e8f0; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
+    .q-title { font-weight: 800; font-size: 15.5px; margin-bottom: 4px; color: #0f172a; }
+    .q-sub { font-size: 12.5px; color: #64748b; margin-bottom: 14px; }
+
+    .bar-row { display: grid; grid-template-columns: 90px 1fr 80px; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13.5px; font-weight: 700; }
+    .bar-track { background: #f1f5f9; height: 22px; border-radius: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; transition: width 0.4s ease; border-radius: 6px; }
+    .c-0 { background: #16a34a; }
+    .c-1 { background: #2563eb; }
+    .c-2 { background: #d97706; }
+    .c-3 { background: #ea580c; }
+    .c-4 { background: #dc2626; }
+
+    .text-response-item { background: #f8fafc; padding: 10px 14px; border-radius: 8px; border-right: 3px solid #64748b; margin-bottom: 8px; font-size: 14px; }
+
+    .indiv-nav { display: flex; align-items: center; justify-content: space-between; background: #fff; padding: 14px 20px; border-radius: 10px; margin-bottom: 16px; border: 1px solid #e2e8f0; }
+    .indiv-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; }
+    .indiv-table td { padding: 11px 14px; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+    .indiv-table td:first-child { font-weight: 700; background: #f8fafc; width: 48%; }
+
+    .official-footer { background: #fff; border-top: 2px solid #cbd5e1; padding: 12px; text-align: center; font-size: 12.5px; font-weight: 700; margin-top: auto; }
+  </style>
+</head>
+<body>
+
+  <!-- شاشة الرمز السري -->
+  <div id="lockScreen" class="lock-screen">
+    <div class="lock-card">
+      <div style="font-size:36px; margin-bottom:10px;">🔐</div>
+      <h2>لوحة تحليل ردود الاستبيانات</h2>
+      <p>الجامعة الألمانية الدولية - عدن<br>أدخل الرمز السري للمشرف لعرض الردود والتقارير</p>
+      <input type="password" id="pinInput" placeholder="أدخل الرمز السري" onkeyup="if(event.key==='Enter') unlockDashboard()">
+      <button onclick="unlockDashboard()" id="unlockBtn">دخول</button>
+      <div id="lockError" style="color:#dc2626; font-size:13px; margin-top:10px; font-weight:700;"></div>
+    </div>
+  </div>
+
+  <header class="official-header">
+    <div class="header-inner">
+      <div class="header-title">الجامعة الألمانية الدولية - عدن | لوحة تحليل ردود الاستبيانات</div>
+      <div style="display:flex; gap:14px; align-items:center;">
+        <a href="index.html" style="text-decoration:none; color:var(--maroon); font-weight:800; font-size:13.5px;">← صفحة الاستبيانات</a>
+        <button class="btn btn-refresh" onclick="logout()">قفل اللوحة 🔒</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="mainDashboard">
+    <div class="gform-top-card">
+      <div class="controls-row">
+        <div class="filter-group">
+          <div class="filter-item">
+            <label>نوع الاستمارة:</label>
+            <select id="formFilter" class="form-selector" onchange="updateCourseFilter(); renderView();">
+              <option value="student">استمارة تقويم الطلبة للزيارة الميدانية</option>
+              <option value="external">استمارة تقويم المنسق الخارجي</option>
+              <option value="internal">استمارة تقويم المنسق الداخلي</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label>تصفية حسب المقرر / الجهة:</label>
+            <select id="courseFilter" class="form-selector" onchange="renderView()">
+              <option value="ALL">جميع المقررات والزيارات</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="count-badge" id="responseCount">0 رد</div>
+
+        <div class="action-btns">
+          <button class="btn btn-ai" onclick="generateAISummary()">✨ ملخص الذكاء الاصطناعي</button>
+          <button class="btn btn-excel" onclick="exportCSV()">📥 تصدير Excel</button>
+          <button class="btn btn-refresh" onclick="fetchResponses()">🔄 تحديث</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab active" id="tabSummary" onclick="switchTab('summary')">ملخص (Summary)</div>
+        <div class="tab" id="tabQuestion" onclick="switchTab('question')">السؤال (Question)</div>
+        <div class="tab" id="tabIndividual" onclick="switchTab('individual')">فردي (Individual)</div>
+      </div>
+    </div>
+
+    <!-- صندوق ملخص الذكاء الاصطناعي -->
+    <div id="aiSummaryBox" class="ai-box">
+      <div class="ai-header">
+        <h3>✨ التقرير التحليلي الذكي لنتائج الاستمارة</h3>
+        <button class="btn btn-refresh" style="font-size:12px;" onclick="enhanceWithGeminiAPI()">ربط مفتاح Gemini API لتحليل أعمق</button>
+      </div>
+      <div id="aiSummaryText" class="ai-content"></div>
+    </div>
+
+    <div id="viewContainer"></div>
+  </main>
+
+  <footer class="official-footer">
+    العنوان: عدن، المنصورة، حي السنافر، جوار مستشفى عدن الألماني الدولي - جوال/ واتساب: 774655581 / 774688891 | www.adengiu.edu.ye
+  </footer>
+
+  <script>
+    const SUPABASE_URL = "https://ogaayazaixmkplrlwafg.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_biThdhrzbMfaHSGQf6fi1w_E5WprepX";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const RATINGS = ["ممتاز", "جيد جداً", "جيد", "مقبول", "ضعيف"];
+    const WEIGHTS = { "ممتاز": 5, "جيد جداً": 4, "جيد": 3, "مقبول": 2, "ضعيف": 1 };
+
+    let rawResponses = [];
+    let currentTab = "summary";
+    let indivIndex = 0;
+    let selectedQuestionIdx = 0;
+    let savedPin = sessionStorage.getItem("giua_admin_pin") || "";
+
+    if (savedPin) {
+      document.getElementById("pinInput").value = savedPin;
+      unlockDashboard();
+    }
+
+    async function unlockDashboard() {
+      const pin = document.getElementById("pinInput").value.trim();
+      const errEl = document.getElementById("lockError");
+      const btn = document.getElementById("unlockBtn");
+      if (!pin) { errEl.textContent = "يرجى إدخال الرمز السري"; return; }
+
+      btn.disabled = true;
+      btn.textContent = "جاري التحقق...";
+      errEl.textContent = "";
+
+      try {
+        const { data, error } = await supabaseClient.rpc("get_survey_responses", { secret_pin: pin });
+        if (error) throw new Error("الرمز السري غير صحيح");
+        rawResponses = data || [];
+
+        savedPin = pin;
+        sessionStorage.setItem("giua_admin_pin", pin);
+        document.getElementById("lockScreen").style.display = "none";
+        document.getElementById("mainDashboard").style.display = "block";
+        updateCourseFilter();
+        renderView();
+      } catch (e) {
+        errEl.textContent = e.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "دخول";
+      }
+    }
+
+    async function fetchResponses() {
+      if (!savedPin) return;
+      await unlockDashboard();
+    }
+
+    function logout() {
+      sessionStorage.removeItem("giua_admin_pin");
+      location.reload();
+    }
+
+    function getFilteredRows() {
+      const fType = document.getElementById("formFilter").value;
+      const cFilter = document.getElementById("courseFilter").value;
+      return rawResponses.filter(r => {
+        const matchType = r.form_type === fType;
+        const label = `${r.course_name} - ${r.organization_name}`;
+        const matchCourse = cFilter === "ALL" || label === cFilter;
+        return matchType && matchCourse;
+      });
+    }
+
+    function updateCourseFilter() {
+      const fType = document.getElementById("formFilter").value;
+      const rows = rawResponses.filter(r => r.form_type === fType);
+      const uniqueCourses = [...new Set(rows.map(r => `${r.course_name} - ${r.organization_name}`))];
+      const select = document.getElementById("courseFilter");
+      select.innerHTML = `<option value="ALL">جميع المقررات والزيارات (${rows.length})</option>` +
+        uniqueCourses.map(c => `<option value="${c}">${c}</option>`).join("");
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ["summary", "question", "individual"].forEach(t => {
+        document.getElementById("tab" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("active", t === tab);
+      });
+      renderView();
+    }
+
+    function renderView() {
+      const rows = getFilteredRows();
+      document.getElementById("responseCount").textContent = `${rows.length} رد`;
+      document.getElementById("aiSummaryBox").style.display = "none";
+      const container = document.getElementById("viewContainer");
+
+      if (rows.length === 0) {
+        container.innerHTML = "<div class='question-stat-card'>لا توجد ردود مسجلة لهذه الاستمارة حتى الآن.</div>";
+        return;
+      }
+
+      const allKeys = Object.keys(rows[0].answers || {});
+
+      if (currentTab === "summary") {
+        let html = "";
+        allKeys.forEach(qKey => {
+          const vals = rows.map(r => r.answers[qKey]).filter(Boolean);
+          const isGrid = vals.some(v => RATINGS.includes(v));
+          html += `<div class="question-stat-card"><div class="q-title">${qKey}</div><div class="q-sub">${vals.length} إجابة</div>`;
+          if (isGrid) {
+            RATINGS.forEach((rating, idx) => {
+              const count = vals.filter(v => v === rating).length;
+              const pct = vals.length ? Math.round((count / vals.length) * 100) : 0;
+              html += `
+                <div class="bar-row">
+                  <span>${rating}</span>
+                  <div class="bar-track"><div class="bar-fill c-${idx}" style="width:${pct}%"></div></div>
+                  <span>${count} (${pct}%)</span>
+                </div>`;
+            });
+          } else {
+            vals.forEach(v => { if (v !== "لا يوجد") html += `<div class="text-response-item">${v}</div>`; });
+          }
+          html += `</div>`;
+        });
+        container.innerHTML = html;
+
+      } else if (currentTab === "question") {
+        if (selectedQuestionIdx >= allKeys.length) selectedQuestionIdx = 0;
+        const currentQ = allKeys[selectedQuestionIdx];
+        const vals = rows.map(r => ({ ans: r.answers[currentQ], who: r.evaluator_name, org: r.organization_name }));
+        let html = `
+          <div class="question-stat-card">
+            <label style="font-size:13px;color:#64748b;font-weight:700;">اختر المعيار / السؤال:</label>
+            <select class="form-selector" style="width:100%;margin-top:6px;" onchange="selectedQuestionIdx=this.value; renderView();">
+              ${allKeys.map((k, i) => `<option value="${i}" ${i == selectedQuestionIdx ? 'selected' : ''}>${i + 1}. ${k}</option>`).join("")}
+            </select>
+          </div>`;
+        vals.forEach(item => {
+          html += `<div class="question-stat-card" style="padding:14px 18px;">
+            <div style="font-weight:800;color:var(--maroon);font-size:15px;">${item.ans || "-"}</div>
+            <div style="font-size:12px;color:#64748b;margin-top:4px;">المُقيِّم: ${item.who} | الجهة: ${item.org}</div>
+          </div>`;
+        });
+        container.innerHTML = html;
+
+      } else if (currentTab === "individual") {
+        if (indivIndex >= rows.length) indivIndex = 0;
+        const r = rows[indivIndex];
+        let html = `
+          <div class="indiv-nav">
+            <button class="btn btn-refresh" onclick="indivIndex=(indivIndex-1+${rows.length})%${rows.length}; renderView();">→ السابق</button>
+            <strong>الاستمارة ${indivIndex + 1} من ${rows.length}</strong>
+            <button class="btn btn-refresh" onclick="indivIndex=(indivIndex+1)%${rows.length}; renderView();">التالي ←</button>
+          </div>
+          <table class="indiv-table">
+            <tr><td>تاريخ الإرسال</td><td>${new Date(r.created_at).toLocaleString("ar-YE")}</td></tr>
+            <tr><td>اسم المقرر / الزيارة</td><td>${r.course_name}</td></tr>
+            <tr><td>المؤسسة المستضيفة</td><td>${r.organization_name}</td></tr>
+            <tr><td>اسم المُقيِّم</td><td>${r.evaluator_name}</td></tr>`;
+        allKeys.forEach(k => {
+          html += `<tr><td>${k}</td><td><strong>${r.answers[k] || "-"}</strong></td></tr>`;
+        });
+        html += `</table>`;
+        container.innerHTML = html;
+      }
+    }
+
+    function generateAISummary() {
+      const rows = getFilteredRows();
+      if (rows.length === 0) return;
+
+      const formName = document.getElementById("formFilter").selectedOptions[0].text;
+      const allKeys = Object.keys(rows[0].answers || {});
+      let totalScore = 0, totalAnswers = 0;
+      let stats = [];
+      let openNotes = [];
+
+      allKeys.forEach(q => {
+        const vals = rows.map(r => r.answers[q]).filter(Boolean);
+        const gridVals = vals.filter(v => WEIGHTS[v]);
+        if (gridVals.length > 0) {
+          const sum = gridVals.reduce((acc, v) => acc + WEIGHTS[v], 0);
+          const avg = sum / gridVals.length;
+          totalScore += sum;
+          totalAnswers += gridVals.length;
+          stats.push({ q, pct: Math.round((avg / 5) * 100) });
+        } else {
+          vals.forEach(v => { if (v && v !== "لا يوجد") openNotes.push(`• ${q}: ${v}`); });
+        }
+      });
+
+      stats.sort((a, b) => b.pct - a.pct);
+      const overallPct = totalAnswers ? Math.round((totalScore / (totalAnswers * 5)) * 100) : 0;
+      const strengths = stats.slice(0, 3).map(s => `• ${s.q} — بنسبة (${s.pct}%)`).join("\n");
+      const weaknesses = stats.slice(-2).filter(s => s.pct < 80).map(s => `• ${s.q} — بنسبة (${s.pct}%)`).join("\n");
+
+      let report = `📊 الملخص التنفيذي (${formName}):\n`;
+      report += `بناءً على تحليل (${rows.length}) استمارة مكتملة، بلغ المؤشر العام لجودة الزيارة الميدانية (${overallPct}%).\n\n`;
+      report += `✅ أبرز نقاط القوة الأعلى تقييماً:\n${strengths}\n\n`;
+      report += weaknesses
+        ? `⚠️ محاور يُوصى بتعزيزها في الزيارات القادمة:\n${weaknesses}\n\n`
+        : `🌟 جميع محاور التقييم حققت معدلات مرتفعة تتجاوز 80%.\n\n`;
+      if (openNotes.length > 0) {
+        report += `💬 أبرز الملاحظات النوعية المسجلة:\n${openNotes.slice(0, 5).join("\n")}`;
+      }
+
+      document.getElementById("aiSummaryText").textContent = report;
+      document.getElementById("aiSummaryBox").style.display = "block";
+    }
+
+    async function enhanceWithGeminiAPI() {
+      const rows = getFilteredRows();
+      if (rows.length === 0) return;
+      const apiKey = prompt("أدخل مفتاح Gemini API الخاص بك لتوليد تحليل نصي متقدم من الذكاء الاصطناعي:");
+      if (!apiKey) return;
+
+      const aiTextEl = document.getElementById("aiSummaryText");
+      aiTextEl.textContent = "⏳ جاري تحليل الردود والملاحظات عبر Gemini AI...";
+
+      try {
+        const promptText = `أنت مستشار جودة أكاديمية في كلية العلوم الإدارية والإنسانية بالجامعة الألمانية الدولية - عدن. حلل بيانات استبيان الزيارة الميدانية التالية وقدم تقريراً تنفيذياً موجزاً ومنظماً بالعربية يشمل: 1- التقييم العام، 2- نقاط القوة، 3- جوانب التحسين، 4- توصيات عملية:\n${JSON.stringify(rows.slice(0, 30))}`;
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+        });
+        const data = await res.json();
+        aiTextEl.textContent = data.candidates?.[0]?.content?.parts?.[0]?.text || "تعذر استلام الرد، تحقق من صحة المفتاح.";
+      } catch (e) {
+        aiTextEl.textContent = "حدث خطأ أثناء الاتصال بخدمة Gemini API.";
+      }
+    }
+
+    function exportCSV() {
+      const rows = getFilteredRows();
+      if (rows.length === 0) return;
+      const qKeys = Object.keys(rows[0].answers || {});
+      const headers = ["التاريخ", "المقرر", "المؤسسة المستضيفة", "المقيم", ...qKeys];
+
+      let csv = "\uFEFF" + headers.map(h => `"${h}"`).join(",") + "\n";
+      rows.forEach(r => {
+        const line = [
+          new Date(r.created_at).toLocaleString("ar-YE"),
+          r.course_name,
+          r.organization_name,
+          r.evaluator_name,
+          ...qKeys.map(k => r.answers[k] || "")
+        ];
+        csv += line.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",") + "\n";
+      });
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `نتائج_استبيان_${document.getElementById("formFilter").value}.csv`;
+      link.click();
+    }
+  </script>
+</body>
+</html>
