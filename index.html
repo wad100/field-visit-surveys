@@ -160,13 +160,13 @@
        تنسيقات شاشات الهواتف فقط (لا تؤثر نهائياً على الكمبيوتر أو وضع سطح المكتب)
        ===================================================================== */
     @media (max-width: 768px) {
-      .official-header { padding: 8px 10px; }
-      .header-inner { grid-template-columns: 1fr auto 1fr; gap: 6px; }
-      .header-ar { font-size: 9px; line-height: 1.4; }
-      .header-en { font-size: 8px; line-height: 1.4; }
-      .header-logo img { height: 42px; }
-      .logo-fallback { width: 40px; height: 40px; font-size: 11px; }
-      .logo-caption { font-size: 8px; margin-top: 2px; }
+      .official-header { padding: 8px 6px; }
+      .header-inner { grid-template-columns: 1fr auto 1fr; gap: 4px; }
+      .header-ar { font-size: clamp(6.5px, 2.05vw, 9px); line-height: 1.55; white-space: nowrap; }
+      .header-en { font-size: clamp(5.5px, 1.65vw, 7.8px); line-height: 1.55; white-space: nowrap; }
+      .header-logo img { height: 36px; }
+      .logo-fallback { width: 34px; height: 34px; font-size: 10px; }
+      .logo-caption { font-size: clamp(5.5px, 1.65vw, 7.5px); margin-top: 2px; white-space: nowrap; }
 
       main { margin: 14px auto; padding: 0 10px; }
       .portal-container { min-height: auto; padding: 8px 0; }
